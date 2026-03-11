@@ -129,8 +129,9 @@ class Plan:
             logger.info(f"SOPP not using frequency.")
             freqs = False
             from . import sopp_engine
+            contains = 'DTC' if DTC_only else None
             self.tracks = sopp_engine.main(satname=satname, start=start, duration=duration, frequency=freqs, el_limit=el_limit,
-                                           DTC_only=DTC_only, time_resolution=time_resolution, verbose=False, show_plots=False,
+                                           contains=contains, time_resolution=time_resolution, verbose=False, show_plots=False,
                                            init_file='parameters.yaml:observations')
             if not(len(self.tracks)):
                 logger.warning(f"No satellites found above {self.el_limit}")
