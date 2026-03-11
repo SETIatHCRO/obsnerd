@@ -1,9 +1,9 @@
 
 from sopp.sopp import Sopp
-from sopp.builder.configuration_builder import ConfigurationBuilder
-from sopp.satellites_filter.filterer import Filterer
-from sopp.satellites_filter import filters
-from sopp.custom_dataclasses.frequency_range.frequency_range import FrequencyRange
+from sopp.config.builder import ConfigurationBuilder
+from sopp.models.core import FrequencyRange
+from sopp.filtering.presets import filter_name_regex, filter_name_does_not_contain, filter_orbit_is, filter_frequency, filter_name_contains
+from sopp.models.ground.receiver import Receiver
 import datetime
 import matplotlib.pyplot as plt
 from tabulate import tabulate
@@ -15,7 +15,8 @@ from numpy import array
 
 
 def main(satname, start, duration, frequency=None, bandwidth=20.0, az_limit=[-180, 360],
-         el_limit=0.0, DTC_only=True, ftype='horizon', orbit_type=None, exclude=False, time_resolution=10,
+         el_limit=0.0, ftype='horizon', orbit_type=None, exclude=False, contains='DTC',
+         time_resolution=2,
          ra='58h48m54s', dec='23d23m24s', number_of_rows_to_show=10, row_cadence = 60.0,
          init_file='parameters.yaml:observations',
          tle_file='tle/active.tle', verbose=True, show_plots=True):
@@ -38,6 +39,8 @@ def main(satname, start, duration, frequency=None, bandwidth=20.0, az_limit=[-18
         All, GEO, MEO, LEO, other
     exclude : str or False
         If str, only allow if string not in name
+    contains : str or False
+        If str, only allow if string is in name
     time_resolution : int
         Time resolution in sec
     ra : str or float
@@ -59,26 +62,25 @@ def main(satname, start, duration, frequency=None, bandwidth=20.0, az_limit=[-18
     if satname == '*':
         satname = ''
     tracks = {}
-    # Filters
-    filterer = (
-        Filterer()
-        .add_filter(filters.filter_frequency(FrequencyRange(bandwidth=bandwidth, frequency=frequency)))
-        .add_filter(filters.filter_name_regex(satname))
-        .add_filter(filters.filter_name_does_not_contain(exclude))
-        .add_filter(filters.filter_orbit_is(orbit_type))
-    )
 
     # Observation Window
+    duration = datetime.timedelta(minutes=duration)
+    #time_resolution = datetime.timedelta(seconds=time_resolution)
     starttime = timetools.interpret_date(start, fmt='datetime')
-    stoptime = starttime + datetime.timedelta(minutes=duration)
-    configuration = (
+    stoptime = starttime + duration #datetime.timedelta(minutes=duration)
+    config = (
         ConfigurationBuilder()
         .set_facility(
             latitude=40.8178049,
             longitude=-121.4695413,
             elevation=1019.0,
             name='HCRO',
-            beamwidth=3
+            receiver=Receiver(beamwidth=10.0)
+        )
+        .set_runtime_settings(
+            concurrency_level=4,
+            time_resolution_seconds=time_resolution,
+            min_altitude=el_limit,
         )
         .set_time_window(
             begin=starttime,
@@ -92,37 +94,36 @@ def main(satname, start, duration, frequency=None, bandwidth=20.0, az_limit=[-18
             declination=ra,
             right_ascension=dec
         )
-        .set_runtime_settings(
-            concurrency_level=8,
-            time_continuity_resolution=time_resolution,
-            min_altitude=el_limit,
-        )
-        .set_satellites(tle_file=tle_file)
-        .set_satellites_filter(filterer)
+        .load_satellites(tle_file=tle_file)
+        .add_filter(filter_frequency(FrequencyRange(bandwidth=bandwidth, frequency=frequency)))
+        .add_filter(filter_name_regex(satname))
+        .add_filter(filter_name_contains(contains))
+        .add_filter(filter_name_does_not_contain(exclude))
+        .add_filter(filter_orbit_is(orbit_type))
         .build()
     )
-    location = EarthLocation(lat=configuration.reservation.facility.coordinates.latitude*u.deg,
-                             lon=configuration.reservation.facility.coordinates.longitude*u.deg,
-                             height=configuration.reservation.facility.elevation*u.m)
+    location = EarthLocation(lat=config.reservation.facility.coordinates.latitude*u.deg,
+                             lon=config.reservation.facility.coordinates.longitude*u.deg,
+                             height=config.reservation.facility.elevation*u.m)
     # Determine Satellite Interference
-    sopp = Sopp(configuration=configuration)
+    sopp = Sopp(config)
     # return sopp
     events = sopp.get_satellites_above_horizon() if ftype == 'horizon' else sopp.get_satellites_crossing_main_beam()
 
-    # Display configuration
+    # Display config
     if verbose:
         print('\nFinding satellite interference events for:\n')
-        print(f'Facility: {configuration.reservation.facility.name}')
-        print(f'Location: {configuration.reservation.facility.coordinates} at elevation '
-            f'{configuration.reservation.facility.elevation}')
-        print(f'Reservation start time: {configuration.reservation.time.begin}')
-        print(f'Reservation end time: {configuration.reservation.time.end}')
-        print(f'Observation frequency: {configuration.reservation.frequency.frequency} MHz')
+        print(f'Facility: {config.reservation.facility.name}')
+        print(f'Location: {config.reservation.facility.coordinates} at elevation '
+            f'{config.reservation.facility.elevation}')
+        print(f'Reservation start time: {config.reservation.time.begin}')
+        print(f'Reservation end time: {config.reservation.time.end}')
+        print(f'Observation frequency: {config.reservation.frequency.frequency} MHz')
 
         if ftype == 'beam':
             print(f'Observing celestial object at: '
-                f'Declination: {configuration.observation_target.declination} '
-                f'Right Ascension:{configuration.observation_target.right_ascension}')
+                f'Declination: {config.reservation.observation_target.declination} '
+                f'Right Ascension:{config.reservation.observation_target.right_ascension}')
 
     ########################################################################
     print(f'There are {len(events)} satellite interference events during the reservation')
@@ -135,21 +136,19 @@ def main(satname, start, duration, frequency=None, bandwidth=20.0, az_limit=[-18
         if 'starlink' in window.satellite.name.lower():
             is_starlink = True
             starlinks['checked'] += 1
-        if DTC_only and 'DTC' not in window.satellite.name:
-            continue
 
         # max_alt = max(window.positions, key=lambda pt: pt.position.altitude)
         az, el, time, dist = [], [], [], []
         table_data = []
-        for j, pos in enumerate(window.positions):
-            if pos.position.azimuth < az_limit[0] or pos.position.azimuth > az_limit[1]:
+        for j in range(len(window.azimuth)):
+            if window.azimuth[j] < az_limit[0] or window.azimuth[j] > az_limit[1]:
                 continue
-            az.append(pos.position.azimuth)
-            el.append(pos.position.altitude)
-            time.append(pos.time)
-            dist.append(1000.0 * pos.position.distance_km)
+            az.append(window.azimuth[j])
+            el.append(window.altitude[j])
+            time.append(window.times[j])
+            dist.append(window.distance_km[j])
             if len(table_data) < number_of_rows_to_show and not (j % jcadence):
-                table_row = [pos.time.strftime('%Y-%m-%dT%H:%M:%S.%f'), f"{pos.position.azimuth:0.3f}", f"{pos.position.altitude:0.3f}"]
+                table_row = [window.times[j].strftime('%Y-%m-%dT%H:%M:%S.%f'), f"{window.azimuth[j]:0.3f}", f"{window.altitude[j]:0.3f}"]
                 table_data.append(table_row)
         if len(az) < 3:
             continue
