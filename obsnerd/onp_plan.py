@@ -140,6 +140,13 @@ class Plan:
                 logger.warning(f"No satellites found above {self.el_limit}")
                 return
             logger.info(f"Found the following {len(ttracks)} satellites above {self.el_limit}")  #: {', '.join(self.tracks.keys())}")
+            # Convert ttracks to Observation objects
+            for sat, tracks in ttracks.items():
+                self.tracks[sat] = []
+                for track in tracks:
+                    this_track = on_observation.Observation(ptnote=track.source, ptinit=init_file, **(vars(track)))
+                    this_track.calc_properties()
+                    self.tracks[sat].append(this_track)
             self.plot_track_summary(satname='all')
         elif generate_from == 'spacex':
             from . import spacex_api
@@ -337,7 +344,7 @@ class Plan:
             track.az = track.az[track.iobs]
             track.el = track.el[track.iobs]
             track.time = track.time[track.iobs]
-            track.dist = track.dist[track.iobs]
+            track.distance = track.distance[track.iobs]
             self.obsinfo.observations.append(track)
             serobsj.append(json.loads(track.pt_to_dict(serialize='json')))
         print(f"Writing obsinfo to {self.obsinfo.filename}", end='')
