@@ -151,14 +151,16 @@ class Plan:
         for sat, tracks in ttracks.items():
             self.tracks[sat] = []
             for track in tracks:
-                self.tracks[sat].append(on_observation.Observation(ptnote=track.source, ptinit=init_file, **(vars(track))))
-
+                this_track = on_observation.Observation(ptnote=track.source, ptinit=init_file, **(vars(track)))
+                this_track.calc_properties()
+                self.tracks[sat].append(this_track)
         if auto:
             self.choose_tracks(auto=auto)
         else:
             print("Now run `plan.choose_tracks(auto=True)` to select tracks for observation.")
 
     def plot_track_summary(self, satname='all', show_az_transit_track=False):
+        now = ttools.interpret_date('now')
         line_styles = ['-', '--', '-.', ':']
         if satname == 'all':
             satname = list(self.tracks.keys())
@@ -186,8 +188,8 @@ class Plan:
                     plt.text(track.time[track.imax].datetime, track.az[track.imax].value, f"{i}")
                 else:
                     plt.text(track.time[track.imax].datetime, self.el_limit.value, f"{track.az[track.imax].value:.0f}")
-            axlim = plt.axis()
             now = ttools.interpret_date('now')
+        axlim = plt.axis()
         plt.plot([now.datetime, now.datetime], [axlim[2], axlim[3]], 'g--')
         plt.axis(ymin=axlim[2], ymax=axlim[3])
         plt.legend()
