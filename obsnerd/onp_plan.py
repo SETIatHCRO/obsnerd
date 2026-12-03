@@ -1,6 +1,6 @@
 import logging
 from aocalendar import aocalendar
-from . import LOG_FILENAME, LOG_FORMATS, __version__, on_sys, approx_equal
+from . import LOG_FILENAME, LOG_FORMATS, __version__, on_sys, approx_equal, on_observation
 from odsutils import logger_setup, locations
 from param_track import param_track_timetools as ttools
 from astropy.coordinates import SkyCoord
@@ -125,19 +125,21 @@ class Plan:
             self.el_limit = el_limit * u.deg
         else:
             logger.warning(f"Using el_limit: {self.el_limit}")
+        init_file='parameters.yaml:observations'
+        start = ttools.interpret_date(start)
+        self.tracks = {}
         if generate_from == 'sopp':
             logger.info(f"SOPP not using frequency.")
             freqs = False
-            from . import sopp_engine
+            from tle_ddtools import sopp_engine
             contains = 'DTC' if DTC_only else None
-            self.tracks = sopp_engine.main(satname=satname, start=start, duration=duration, frequency=freqs, el_limit=el_limit,
-                                           contains=contains, time_resolution=time_resolution, verbose=False, show_plots=False,
-                                           init_file='parameters.yaml:observations')
-            if not(len(self.tracks)):
+            satname = None if satname == '*' else satname
+            ttracks = sopp_engine.main(start, duration_min=duration, satname=satname, frequency_MHz=freqs, el_limit_deg=el_limit,
+                                           contains=contains, time_resolution_sec=time_resolution, verbose=False, show_plots=False)
+            if not(len(ttracks)):
                 logger.warning(f"No satellites found above {self.el_limit}")
                 return
-            logger.info(f"Found the following {len(self.tracks)} satellites above {self.el_limit}")  #: {', '.join(self.tracks.keys())}")
-            # self.tracks.update(these_tracks)
+            logger.info(f"Found the following {len(ttracks)} satellites above {self.el_limit}")  #: {', '.join(self.tracks.keys())}")
             self.plot_track_summary(satname='all')
         elif generate_from == 'spacex':
             from . import spacex_api
@@ -145,6 +147,12 @@ class Plan:
         else:
             logger.error(f"Unknown generator: {generate_from}")
             return
+        # Convert ttracks to Observation objects
+        for sat, tracks in ttracks.items():
+            self.tracks[sat] = []
+            for track in tracks:
+                self.tracks[sat].append(on_observation.Observation(ptnote=track.source, ptinit=init_file, **(vars(track))))
+
         if auto:
             self.choose_tracks(auto=auto)
         else:
