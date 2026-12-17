@@ -15,6 +15,5 @@ args = ap.parse_args()
 # Initialize the observer
 observer = ono_observer.Observer(obsfile=args.input_obs, project_name='SatSpot', project_id='p054')
 observer.observe_prep(add_to_calendar=args.add_to_calendar,
-                      ods_upload=args.ods_upload,
                       update_source_database=args.update_source_database,
                       ods_assembly=args.ods_assembly)
