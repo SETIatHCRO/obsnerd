@@ -5,7 +5,7 @@ from copy import copy
 import matplotlib.pyplot as plt
 from datetime import datetime
 import os.path as path
-from . import on_sys, on_track, onv_logs
+from . import on_sys, onv_logs
 from odsutils import ods_tools as tools
 import astropy.units as u
 
@@ -141,7 +141,7 @@ class Look:
         self.meta.obsinfo = on_sys.get_obsinfo_filename_from_oinput(oinput)
         if self.meta.obsinfo is None:
             return
-        self.obs = on_track.read_obsinfo(self.meta.obsinfo)
+        #self.obs = on_track.read_obsinfo(self.meta.obsinfo)
         if self.meta.input_type == 'uvh5':
             self.obsrec_files = {self.meta.source: [oinput]}
         elif self.meta.input_type == 'npz':
