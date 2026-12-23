@@ -158,12 +158,13 @@ class Look:
     def read_in_files(self, source):
         self.freqs = []
         for obsrec in self.obsrec_files[source]:
-            if obsrec.endswith('.uvh5'):
+            if self.meta.input_type == 'uvh5':
+                print(f"READING {obsrec}")
                 self.read_a_uvh5(obsrec)
                 if len(self.obsrec_files) > 1:
                     print("Only reading in first uvh5 file")
                     break
-            elif obsrec.endswith('npz'):
+            elif self.meta.input_type == 'npz':
                 self.read_an_npz(obsrec)
             else:
                 print(f"Invalid file {obsrec}")
