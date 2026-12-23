@@ -3,6 +3,7 @@ from os import path as op
 from glob import glob
 
 
+ALL_POLS = ['xx', 'xy', 'yy', 'yx']
 ALL_CNODES = ['C0352', 'C0544', 'C0736', 'C0928', 'C1120', 'C1312', 'C1504']
 ALL_LOS = ['A', 'B', 'C', 'D']
 AXIS_OPTIONS = {'b': 'boresight', 'd': 'datetime', 's': 'seconds'}
@@ -16,6 +17,13 @@ SLEW_SPEED = 1.5  # deg/sec
 ANT_LISTS = {'old_feeds': ['']}
 
 
+def make_pol(pols):
+    pols = [x.lower() for x in listify(pols, {'all': ALL_POLS})]
+    for p in pols:
+        if p not in ALL_POLS:
+            raise ValueError(f"Pol must be one of {ALL_POLS}")
+    return pols
+
 def return_lo(freqs):
     lo = []
     for i in range(len(freqs)):
@@ -23,11 +31,11 @@ def return_lo(freqs):
     return lo
 
 def make_lo(lo):
-    if lo is None:
-        return ''
-    if lo.upper() not in ALL_LOS:
-        raise ValueError(f"LO must be one of {ALL_LOS}")
-    return lo.upper()
+    los = [x.upper() for x in listify(lo, {'all': ALL_LOS})]
+    for l in los:
+        if l not in ALL_LOS:
+            raise ValueError(f"LO must be one of {ALL_LOS}")
+    return los
 
 def make_cnode(cns):
     """

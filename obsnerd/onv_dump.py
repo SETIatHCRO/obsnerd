@@ -4,6 +4,7 @@ from . import on_sys
 from odsutils import ods_tools as tools
 import os.path as op
 import json
+from . import onv_look
 
 
 def gen_uvh5_dump_script(date_path, base_path='/mnt/primary/ata/projects/p054/',
@@ -107,27 +108,44 @@ class Dump:
 
         """
         self.obsinput = obsinput
-        self.data = on_sys.InputMetadata(self.obsinput)
+        self.input_data = on_sys.InputMetadata(self.obsinput)
         self.obs_file = obs
-        print("HARDCODE COMMENT OUT LOAD OBS FILE ")
+        print("HARDCODE COMMENT OUT LOAD OBS FILE -- DON'T NEED IT FOR EVERYTHING")
         #self.obs = json.load(open(self.obs_file, 'r'))
 
-    def dump_autos(self, ants='all', pols='all', lo='all', cnodes='all'):
-        print("COMMENT OUT LO -- DON'T NEED IT")
-        #lo = on_sys.make_lo(lo)
+    def dump_autos(self, ants, pols='all', los='all', cnodes='all'):
+        """
+        This takes in one uvh5 file and dumps the autos for the specified antennas, polarizations, LOs, and CNODES.
+
+        Note that a uvh5 file is for one LO and one CNODE.
+
+        Parameters
+        ----------
+        ants : list of str
+            Antennas to include
+        pols : list of str
+            Polarizations to include
+        los : list of str
+            LOs to include
+        cnodes : list of str
+            CNODES to include
+        """
+        los = on_sys.make_lo(los)
         cnodes = on_sys.make_cnode(cnodes)
-        print("HARDCODED ANTS on onv_dump!!!!!!!")
-        #ants = tools.listify(ants, {'all': self.obs[0]['ants']})
-        ants = ['2a', '4e', '2d', '2l', '3d']
-        pols = tools.listify(pols, {'all': ['xx', 'xy', 'yy', 'yx']})
-        outdata = {'ants': ants, 'freqs': self.look.freqs, 'pols': pols, 'source': self.look.meta.source, 'uvh5': self.look.meta.filename, 'freq_unit': self.look.freq_unit}
-        print(f"Dumping autos in {self.look.fn} for {','.join(ants)} {','.join(pols)}", end=' ... ')
+        if self.input_data.lo not in los or self.input_data.cnode not in cnodes:
+            print(f"Skipping dump: LO {self.input_data.lo} or CNODE {self.input_data.cnode} not in requested list")
+            return
+        pols = on_sys.make_pol(pols)
+        ants = tools.listify(ants)
+        data = onv_look.Look(self.obsinput, self.input_data.lo, cnode=self.input_data.cnode)
+        outdata = {'ants': ants, 'pols': pols, 'freqs': data.freqs, 'source': data.meta.source, 'uvh5': data.meta.filename, 'freq_unit': data.freq_unit}
+        print(f"Dumping autos in {data.fn} for {','.join(ants)} {','.join(pols)}", end=' ... ')
         for ant in ants:
             for pol in pols:
-                self.look.get_bl(ant, pol=pol)
-                outdata[f"{ant}{pol}"] = self.look.data
-        outdata['times'] = self.look.times.jd  # This assumes that all times in the UVH5 file are the same...
-        obsrec_file = f"{self.look.uvh5_pieces['obsrec']}.npz"
+                data.get_bl(ant, pol=pol)
+                outdata[f"{ant}{pol}"] = data.data
+        outdata['times'] = data.times.jd  # This assumes that all times in the UVH5 file are the same...
+        obsrec_file = f"{data.meta.obsrec}.npz"
         print(f"writing {obsrec_file}")
         np.savez(obsrec_file, **outdata)
 
