@@ -152,7 +152,7 @@ class Look:
             self.obsrec_files = {self.meta.source: [f"{self.meta.obsid}_{self.lo}_{x}.npz" for x in self.cnode]}
         elif self.meta.input_type == 'obsidt':
             self.obsrec_files = {self.meta.source: [f"{self.meta.obsid}_{self.meta.lo}_{x}.npz" for x in self.cnode]}
-
+        print(self.obsrec_files)
         self.read_in_files(self.meta.source)
 
     def read_in_files(self, source):
