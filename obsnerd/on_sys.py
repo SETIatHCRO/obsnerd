@@ -172,7 +172,10 @@ def get_obsinfo_filename_from_oinput(oinput):
         Either an obsid, mjd or an obsinfo filename.
 
     """
-    meta = InputMetadata(oinput)
+    if isinstance(oinput, str):
+        meta = InputMetadata(oinput)
+    else:
+        meta = oinput
     if meta.input_type == 'obsinfo':
         if op.exists(meta.obsinfo):
             return meta.obsinfo
