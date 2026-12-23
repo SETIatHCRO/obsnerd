@@ -138,6 +138,7 @@ class Dump:
             return
         pols = on_sys.make_pol(pols)
         ants = tools.listify(ants)
+        print("! Reading data from UVH5 file")
         data = onv_look.Look(self.obsinput, self.input_data.lo, cnode=self.input_data.cnode)
         #print(data.fn)
         print(data.meta)
