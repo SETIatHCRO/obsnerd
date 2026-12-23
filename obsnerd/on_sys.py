@@ -272,9 +272,9 @@ def split_obsrec(obsrec):
 
 def parse_uvh5_filename(fullfn):
     pieces = split_obsrec('-_-_-_-')
-    pieces.update({'filename': fullfn})
     data = fullfn.split('/')
     fn = data[-1]
+    pieces.update({'filename': fullfn, 'fn': fn})
     if fn.startswith('uvh5_'):
         sdat = fn.split('_')
         mjd = float(f"{sdat[1]}.{sdat[2]}")

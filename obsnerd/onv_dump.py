@@ -125,9 +125,9 @@ class Dump:
             Antennas to include
         pols : list of str
             Polarizations to include
-        los : list of str
+        los : list of str NOT USED - READ FROM INPUT FILE
             LOs to include
-        cnodes : list of str
+        cnodes : list of str NOT USED - READ FROM INPUT FILE
             CNODES to include
         """
         los = on_sys.make_lo(los)
@@ -138,7 +138,7 @@ class Dump:
         pols = on_sys.make_pol(pols)
         ants = tools.listify(ants)
         data = onv_look.Look(self.obsinput, self.input_data.lo, cnode=self.input_data.cnode)
-        #print(data.meta.fn)
+        print(data.fn)
         print(data.meta)
         outdata = {'ants': ants, 'pols': pols, 'freqs': data.freqs, 'source': data.meta.source, 'uvh5': data.meta.fn, 'freq_unit': data.freq_unit}
         print(f"Dumping autos for {data.meta.obsrec} for {','.join(ants)} {','.join(pols)}", end=' ... ')
