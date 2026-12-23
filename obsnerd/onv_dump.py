@@ -109,7 +109,8 @@ class Dump:
         self.obsinput = obsinput
         self.data = on_sys.InputMetadata(self.obsinput)
         self.obs_file = obs
-        self.obs = json.load(open(self.obs_file, 'r'))
+        print("HARDCODE COMMENT OUT LOAD OBS FILE ")
+        #self.obs = json.load(open(self.obs_file, 'r'))
 
     def dump_autos(self, ants='all', pols='all', lo='all', cnodes='all'):
         lo = on_sys.make_lo(lo)
