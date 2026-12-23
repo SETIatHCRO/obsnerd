@@ -138,7 +138,7 @@ class Look:
 
         """
         # Now get info
-        self.meta.obsinfo = on_sys.get_obsinfo_filename_from_oinput(oinput)
+        self.meta.obsinfo = on_sys.get_obsinfo_filename_from_oinput(self.meta)
         if self.meta.obsinfo is None:
             return
         #self.obs = on_track.read_obsinfo(self.meta.obsinfo)
