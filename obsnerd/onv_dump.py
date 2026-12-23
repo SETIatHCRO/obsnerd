@@ -115,6 +115,8 @@ class Dump:
         lo = on_sys.make_lo(lo)
         cnodes = on_sys.make_cnode(cnodes)
         ants = tools.listify(ants, {'all': self.obs[0]['ants']})
+        print("HARDCODED ANTS on onv_dump!!!!!!!")
+        ants = ['2a', '4e', '2d', '2l', '3d']
         pols = tools.listify(pols, {'all': ['xx', 'xy', 'yy', 'yx']})
         outdata = {'ants': ants, 'freqs': self.look.freqs, 'pols': pols, 'source': self.look.meta.source, 'uvh5': self.look.meta.filename, 'freq_unit': self.look.freq_unit}
         print(f"Dumping autos in {self.look.fn} for {','.join(ants)} {','.join(pols)}", end=' ... ')
