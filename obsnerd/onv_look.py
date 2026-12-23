@@ -158,6 +158,7 @@ class Look:
     def read_in_files(self, source):
         self.freqs = []
         for obsrec in self.obsrec_files[source]:
+            print(source, obsrec)
             if self.meta.input_type == 'uvh5':
                 print(f"READING {obsrec}")
                 self.read_a_uvh5(obsrec)
