@@ -113,7 +113,8 @@ class Dump:
         #self.obs = json.load(open(self.obs_file, 'r'))
 
     def dump_autos(self, ants='all', pols='all', lo='all', cnodes='all'):
-        lo = on_sys.make_lo(lo)
+        print("COMMENT OUT LO -- DON'T NEED IT")
+        #lo = on_sys.make_lo(lo)
         cnodes = on_sys.make_cnode(cnodes)
         ants = tools.listify(ants, {'all': self.obs[0]['ants']})
         print("HARDCODED ANTS on onv_dump!!!!!!!")
