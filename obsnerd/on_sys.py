@@ -182,7 +182,7 @@ def get_obsinfo_filename_from_oinput(oinput):
         return None
     if meta.mjd is None:
         return None
-    for p in range(len(oinput)-5, 0, -1):
+    for p in range(len(meta.input)-5, 0, -1):
         mjd_option = make_obsinfo_filename(meta.mjd, decimal_places=p)
         if op.exists(mjd_option):
             return mjd_option
