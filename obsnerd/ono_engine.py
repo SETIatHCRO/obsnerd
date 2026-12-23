@@ -269,14 +269,18 @@ class CommandHandler:
         if time_per_int is not None:
             kwargs['time_per_int'] = time_per_int
         self.rec.update(**kwargs)
+        # Get into units for hpguppi
+        obs_time_s = self.rec.obs_time.to_value('s')
+        time_per_int_s = self.rec.time_per_int.to_value('s')
+        
         d = get_LO_hpguppi(self.lo)
-        keyval_dict = {'XTIMEINT': time_per_int}
+        keyval_dict = {'XTIMEINT': time_per_int_s}
         hpguppi_auxillary.publish_keyval_dict_to_redis(keyval_dict, d, postproc=False)
-        hpguppi_record_in.record_in(self.obs_start_delay, obs_time, hashpipe_targets = d)
-        sleepy = float(self.obs_start_delay + obs_time + self.obs_dawdle)
+        hpguppi_record_in.record_in(self.obs_start_delay, obs_time_s, hashpipe_targets = d)
+        sleepy = float(self.obs_start_delay + obs_time_s + self.obs_dawdle)
         if sleepy > 0.0:
             sleep(sleepy)
-        print(f"Taking data for {obs_time} seconds with {time_per_int} s integrations.")
+        print(f"Taking data for {obs_time_s} seconds with {time_per_int_s} s integrations.")
 
     def note(self, note):
         """
