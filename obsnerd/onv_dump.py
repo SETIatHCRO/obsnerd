@@ -139,7 +139,7 @@ class Dump:
         ants = tools.listify(ants)
         data = onv_look.Look(self.obsinput, self.input_data.lo, cnode=self.input_data.cnode)
         outdata = {'ants': ants, 'pols': pols, 'freqs': data.freqs, 'source': data.meta.source, 'uvh5': data.meta.filename, 'freq_unit': data.freq_unit}
-        print(f"Dumping autos in {data.fn} for {','.join(ants)} {','.join(pols)}", end=' ... ')
+        print(f"Dumping autos for {data.meta.obsrec} for {','.join(ants)} {','.join(pols)}", end=' ... ')
         for ant in ants:
             for pol in pols:
                 data.get_bl(ant, pol=pol)
