@@ -116,8 +116,8 @@ class Dump:
         print("COMMENT OUT LO -- DON'T NEED IT")
         #lo = on_sys.make_lo(lo)
         cnodes = on_sys.make_cnode(cnodes)
-        ants = tools.listify(ants, {'all': self.obs[0]['ants']})
         print("HARDCODED ANTS on onv_dump!!!!!!!")
+        #ants = tools.listify(ants, {'all': self.obs[0]['ants']})
         ants = ['2a', '4e', '2d', '2l', '3d']
         pols = tools.listify(pols, {'all': ['xx', 'xy', 'yy', 'yx']})
         outdata = {'ants': ants, 'freqs': self.look.freqs, 'pols': pols, 'source': self.look.meta.source, 'uvh5': self.look.meta.filename, 'freq_unit': self.look.freq_unit}
