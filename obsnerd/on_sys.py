@@ -122,7 +122,6 @@ class InputMetadata:
         if self.input.endswith('.uvh5'):
             self.is_file = True
             self.input_type = 'uvh5'
-            print(f"Parsing UVH5 filename: {self.input}")
             for k, v in  parse_uvh5_filename(self.input).items():
                 setattr(self, k, v)
         elif self.input.endswith('.npz'):
