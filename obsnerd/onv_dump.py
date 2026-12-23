@@ -139,7 +139,7 @@ class Dump:
         pols = on_sys.make_pol(pols)
         ants = tools.listify(ants)
         data = onv_look.Look(self.obsinput, self.input_data.lo, cnode=self.input_data.cnode)
-        print(data.fn)
+        #print(data.fn)
         print(data.meta)
         outdata = {'ants': ants, 'pols': pols, 'freqs': data.freqs, 'source': data.meta.source, 'uvh5': data.meta.fn, 'freq_unit': data.freq_unit}
         print(f"Dumping autos for {data.meta.obsrec} for {','.join(ants)} {','.join(pols)}", end=' ... ')
