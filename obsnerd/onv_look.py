@@ -122,9 +122,9 @@ class Look:
         self.freqs = []
         self.filters = {}
         self.obs = None
-        self.get(oinput)
+        self.get()
 
-    def get(self, oinput):
+    def get(self):
         """
         This reads in the input and sets up the class for further processing.
 
@@ -137,30 +137,28 @@ class Look:
          - obsid (str parseable into source/mjd)
 
         """
+
         # Now get info
-        self.meta.obsinfo = on_sys.get_obsinfo_filename_from_oinput(self.meta)
-        if self.meta.obsinfo is None:
-            return
-        #self.obs = on_track.read_obsinfo(self.meta.obsinfo)
+        #self.meta.obsinfo = on_sys.get_obsinfo_filename_from_oinput(self.meta)
+        #if self.meta.obsinfo is None:
+        #    return
         if self.meta.input_type == 'uvh5':
-            self.obsrec_files = {self.meta.source: [oinput]}
+            self.obsrec_files = {self.meta.source: [self.meta.input]}
         elif self.meta.input_type == 'npz':
-            self.obsrec_files = {self.meta.source: [oinput]}
+            self.obsrec_files = {self.meta.source: [self.meta.input]}
         elif self.meta.input_type == 'obsrec':
-            self.obsrec_files = {self.meta.source: [f"{oinput}.npz"]}
+            self.obsrec_files = {self.meta.source: [f"{self.meta.input}.npz"]}
         elif self.meta.input_type == 'obsid':
-            self.obsrec_files = {self.meta.source: [f"{self.meta.obsid}_{self.lo}_{x}.npz" for x in self.cnode]}
+            self.obsrec_files = {self.meta.source: [f"{self.meta.obsid}_{self.meta.lo}_{x}.npz" for x in self.cnode]}
         elif self.meta.input_type == 'obsidt':
             self.obsrec_files = {self.meta.source: [f"{self.meta.obsid}_{self.meta.lo}_{x}.npz" for x in self.cnode]}
-        print(self.obsrec_files)
         self.read_in_files(self.meta.source)
 
     def read_in_files(self, source):
         self.freqs = []
         for obsrec in self.obsrec_files[source]:
-            print(source, obsrec)
+            print(f"Reading {obsrec}")
             if self.meta.input_type == 'uvh5':
-                print(f"READING {obsrec}")
                 self.read_a_uvh5(obsrec)
                 if len(self.obsrec_files) > 1:
                     print("Only reading in first uvh5 file")
@@ -173,8 +171,6 @@ class Look:
             self.freqs = [f.to_value(self.freq_unit) for f in self.freqs]
 
     def read_a_uvh5(self, fn):
-        print(f"Reading {fn}")
-        self.meta.input_type = 'uvh5'
         self.uvh5_pieces = on_sys.parse_uvh5_filename(fn)
         self.fn = fn
         self.uv = UVData()
